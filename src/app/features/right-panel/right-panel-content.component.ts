@@ -228,8 +228,6 @@ export class RightPanelContentComponent implements OnDestroy {
   });
 
   private _previousRoute: string | undefined;
-  // Set when the schedule day panel was open as the user left the task views.
-  private _isRestoreScheduleDayPanelPending = false;
 
   private _navigationEffect = effect(() => {
     const currentRoute = this._currentRoute();
@@ -243,17 +241,14 @@ export class RightPanelContentComponent implements OnDestroy {
         currentRoute,
         isScheduleDayPanelOpen,
         isXs: this.layoutService.isXs(),
-        isRestoreScheduleDayPanelPending: this._isRestoreScheduleDayPanelPending,
+        // Restoring is done by RightPanelComponent: this one is gone by then.
+        isRestoreScheduleDayPanelPending: false,
       });
 
       if (action === 'CLOSE') {
         Log.log('RightPanel: Closing panel on navigation away from task views');
-        this._isRestoreScheduleDayPanelPending = isScheduleDayPanelOpen;
+        this.layoutService.isRestoreScheduleDayPanelPending = isScheduleDayPanelOpen;
         this.close();
-      } else if (action === 'RESTORE_SCHEDULE_DAY_PANEL') {
-        Log.log('RightPanel: Reopening schedule day panel after returning to task views');
-        this._isRestoreScheduleDayPanelPending = false;
-        this.layoutService.toggleScheduleDayPanel();
       }
     });
   });

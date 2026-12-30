@@ -47,6 +47,7 @@ import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-shee
 import { InputModalityDetector } from '@angular/cdk/a11y';
 import { getBottomPanelSheetConfig } from './bottom-panel-sheet-config';
 import { PanelContentService } from '../panels/panel-content.service';
+import { getRightPanelNavigationAction } from './right-panel-navigation.util';
 import { TranslatePipe } from '@ngx-translate/core';
 import { T } from '../../t.const';
 // Right panel resize constants
@@ -154,6 +155,31 @@ export class RightPanelComponent implements AfterViewInit, OnDestroy {
     ),
     { initialValue: this._router.url },
   );
+
+  private _previousRouteForRestore: string | undefined;
+
+  // Reopens the schedule day panel that leaving the task views closed. Runs
+  // here because the panel content component is destroyed with the panel.
+  private _restoreScheduleDayPanelEffect = effect(() => {
+    const currentRoute = this._currentRoute();
+    untracked(() => {
+      const previousRoute = this._previousRouteForRestore;
+      this._previousRouteForRestore = currentRoute;
+      const action = getRightPanelNavigationAction({
+        previousRoute,
+        currentRoute,
+        isScheduleDayPanelOpen: this._layoutService.isShowScheduleDayPanel(),
+        isXs: this._layoutService.isXs(),
+        isRestoreScheduleDayPanelPending:
+          this._layoutService.isRestoreScheduleDayPanelPending,
+      });
+      if (action === 'RESTORE_SCHEDULE_DAY_PANEL') {
+        Log.log('RightPanel: Reopening schedule day panel after returning to task views');
+        this._layoutService.isRestoreScheduleDayPanelPending = false;
+        this._layoutService.toggleScheduleDayPanel();
+      }
+    });
+  });
 
   // Determine if there is content to show in any panel
   private readonly _hasPanelContent = computed<boolean>(() =>

@@ -411,4 +411,11 @@ export class LayoutService {
   hideScheduleDayPanel(): void {
     this._store$.dispatch(hideScheduleDayPanel());
   }
+
+  /**
+   * Set when leaving the task views closed an open schedule day panel, so it
+   * can be reopened on the way back. Lives here because the panel content
+   * component is destroyed together with the panel. Not persisted.
+   */
+  isRestoreScheduleDayPanelPending = false;
 }
