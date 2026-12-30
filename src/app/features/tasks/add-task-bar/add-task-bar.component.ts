@@ -857,6 +857,10 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
         isNewTask: true,
       });
       this._resetAfterAdd();
+      // Enter adds one task and closes the bar; the finally block emits it.
+      if (isEnter) {
+        this._closeAfterSubmit ??= this.done;
+      }
     } finally {
       // A dropped submit must not unlock the one that took over from it.
       if (this._activeSubmission === submission) {

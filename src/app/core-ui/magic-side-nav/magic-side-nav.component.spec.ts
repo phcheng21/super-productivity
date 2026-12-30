@@ -650,6 +650,55 @@ describe('MagicSideNavComponent', () => {
       expect(document.activeElement).toBe(search);
     });
 
+    describe('arrow keys open route items', () => {
+      const addLinks = (el: HTMLElement): HTMLAnchorElement[] =>
+        Array.from(el.querySelectorAll('nav-item, nav-mat-menu')).map((row, i) => {
+          const link = document.createElement('a');
+          link.className = 'nav-link';
+          link.tabIndex = 0;
+          // Only the second row is a route item.
+          if (i === 1) link.setAttribute('data-nav-route', '');
+          row.appendChild(link);
+          return link;
+        });
+
+      it('clicks a route item reached with the arrow keys on desktop', () => {
+        const el = renderNav(false);
+        const [first, second, third] = addLinks(el);
+        const secondClick = jasmine.createSpy('secondClick');
+        const thirdClick = jasmine.createSpy('thirdClick');
+        second.addEventListener('click', secondClick);
+        third.addEventListener('click', thirdClick);
+
+        first.focus();
+        fixture.componentInstance.onNavKeyDown(
+          new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+        );
+        expect(document.activeElement).toBe(second);
+        expect(secondClick).toHaveBeenCalledTimes(1);
+
+        fixture.componentInstance.onNavKeyDown(
+          new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+        );
+        expect(document.activeElement).toBe(third);
+        expect(thirdClick).not.toHaveBeenCalled();
+      });
+
+      it('only focuses a route item on mobile', () => {
+        const el = renderNav(true);
+        const [first, second] = addLinks(el);
+        const secondClick = jasmine.createSpy('secondClick');
+        second.addEventListener('click', secondClick);
+
+        first.focus();
+        fixture.componentInstance.onNavKeyDown(
+          new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+        );
+        expect(document.activeElement).toBe(second);
+        expect(secondClick).not.toHaveBeenCalled();
+      });
+    });
+
     it('moves them back into the list when the window grows past phone width', () => {
       const el = renderNav(true);
       isXs.set(false);

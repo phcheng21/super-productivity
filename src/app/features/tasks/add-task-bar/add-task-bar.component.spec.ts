@@ -2183,6 +2183,22 @@ describe('AddTaskBarComponent', () => {
       dispatchEnterKeydown({ isComposing: false });
       expect(mockTaskService.add).toHaveBeenCalled();
     });
+
+    it('should close the bar after Enter adds a task', async () => {
+      const done = jasmine.createSpy('done');
+      component.done.subscribe(done);
+      dispatchEnterKeydown({ isComposing: false });
+      await fixture.whenStable();
+      expect(done).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep the bar open when Enter adds nothing', async () => {
+      const done = jasmine.createSpy('done');
+      component.done.subscribe(done);
+      dispatchEnterKeydown({ isComposing: true });
+      await fixture.whenStable();
+      expect(done).not.toHaveBeenCalled();
+    });
   });
 
   // Key presses can come faster than renders, e.g. from a text expander or on a

@@ -660,7 +660,12 @@ export class MagicSideNavComponent implements OnDestroy, AfterViewInit {
       return;
     }
 
-    focusableElements[nextIndex]?.focus();
+    const next = focusableElements[nextIndex];
+    next?.focus();
+    // On desktop, moving onto a route item opens it right away (no Enter needed).
+    if (next?.hasAttribute('data-nav-route') && !this.isMobile()) {
+      next.click();
+    }
   }
 
   private _getFocusableNavElements(): HTMLElement[] {
