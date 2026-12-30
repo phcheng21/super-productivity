@@ -1,5 +1,17 @@
 <a href="https://super-productivity.com/"><img alt="Banner" src="docs/screens/banner.png"/></a>
 
+> [!NOTE]
+> **This is a personal fork** of [super-productivity/super-productivity](https://github.com/super-productivity/super-productivity).
+> It adds a few features that fit my own habits. Everything else is the upstream app.
+>
+> - **macOS shortcuts:** <kbd>⌘N</kbd> adds a task, <kbd>⌘F</kbd> opens search and <kbd>⌘,</kbd> opens settings. Other platforms keep the upstream defaults. The new defaults only apply where no keyboard shortcuts were saved yet.
+> - **Side nav:** arrow keys open the focused route, and <kbd>Enter</kbd> closes the add-task bar after adding a task.
+> - **Sort keeps sections:** sorting the task list (e.g. by planned date) keeps your sections and sorts the tasks inside each one. Filters and grouping still replace them.
+> - **All-day calendar events:** in the planner they show as a slim "All day" row instead of a full-height "24h" block.
+> - **Schedule side panel:** it reopens when you come back to a task view after visiting another page.
+>
+> For the official app, downloads and support, use the upstream project.
+
 <p align="center">
   <strong>
     A to-do list, time tracker and daily planner for focused personal work. Private, offline-first and open source.
