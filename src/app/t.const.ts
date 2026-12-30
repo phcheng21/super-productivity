@@ -283,6 +283,7 @@ const T = {
       },
     },
     CALENDARS: {
+      ALL_DAY: 'F.CALENDARS.ALL_DAY',
       BANNER: {
         ADD_AS_TASK: 'F.CALENDARS.BANNER.ADD_AS_TASK',
         SHOW_TASK: 'F.CALENDARS.BANNER.SHOW_TASK',

@@ -11,9 +11,13 @@
   <div class="title">
     {{ calendarEvent().title }}
   </div>
-  <div class="planner-time-remaining-shared">
-    {{ calendarEvent().duration | msToString }}
-  </div>
+  @if (isAllDay()) {
+    <div class="all-day-label">{{ T.F.CALENDARS.ALL_DAY | translate }}</div>
+  } @else {
+    <div class="planner-time-remaining-shared">
+      {{ calendarEvent().duration | msToString }}
+    </div>
+  }
   @if (showStartTime()) {
     <div
       class="start-time"

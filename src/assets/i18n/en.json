@@ -278,6 +278,7 @@
       }
     },
     "CALENDARS": {
+      "ALL_DAY": "All day",
       "BANNER": {
         "ADD_AS_TASK": "Add as Task",
         "SHOW_TASK": "Show Task",

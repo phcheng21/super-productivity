@@ -83,6 +83,30 @@ describe('PlannerCalendarEventComponent', () => {
     expect(startTimeIdx).toBeGreaterThan(durationIdx);
   });
 
+  it('shows an "All day" label instead of the duration for a date-valued all-day event', () => {
+    createWith(undefined, { ...EVENT, isAllDay: true, duration: 24 * 60 * 60 * 1000 });
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.classList).toContain('isAllDay');
+    expect(host.querySelector('.all-day-label')).toBeTruthy();
+    expect(host.querySelector('.planner-time-remaining-shared')).toBeNull();
+  });
+
+  it('treats a timed event of 24h or more like an all-day event', () => {
+    createWith(undefined, { ...EVENT, duration: 24 * 60 * 60 * 1000 });
+    expect(fixture.nativeElement.classList).toContain('isAllDay');
+    expect(
+      fixture.nativeElement.querySelector('.planner-time-remaining-shared'),
+    ).toBeNull();
+  });
+
+  it('keeps the duration for a normal timed event', () => {
+    createWith();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.classList).not.toContain('isAllDay');
+    expect(host.querySelector('.all-day-label')).toBeNull();
+    expect(host.querySelector('.planner-time-remaining-shared')).toBeTruthy();
+  });
+
   it('exposes the calendar color as --cal-event-color on the host', () => {
     createWith(undefined, { ...EVENT, color: '#4caf50' });
     const host = fixture.nativeElement as HTMLElement;

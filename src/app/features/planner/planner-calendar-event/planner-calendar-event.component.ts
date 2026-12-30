@@ -7,7 +7,10 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { ScheduleFromCalendarEvent } from '../../schedule/schedule.model';
+import {
+  isAllDayCalendarEvent,
+  ScheduleFromCalendarEvent,
+} from '../../schedule/schedule.model';
 import { MatIcon } from '@angular/material/icon';
 import { MsToStringPipe } from '../../../ui/duration/ms-to-string.pipe';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -50,6 +53,13 @@ export class PlannerCalendarEventComponent {
 
   @HostBinding('attr.title') title = '';
 
+  // An all-day event has no meaningful duration: showing "24h" reads as a task
+  // that fills the whole day. It gets a compact row with an "All day" label.
+  @HostBinding('class.isAllDay')
+  get isAllDayG(): boolean {
+    return this.isAllDay();
+  }
+
   @HostBinding('class.isBeingSubmitted')
   get isBeingSubmittedG(): boolean {
     return this.isBeingSubmitted;
@@ -62,6 +72,8 @@ export class PlannerCalendarEventComponent {
     const evt = this.calendarEvent();
     return !!evt.color && (!evt.icon || evt.icon === 'event');
   });
+
+  readonly isAllDay = computed(() => isAllDayCalendarEvent(this.calendarEvent()));
 
   readonly isPluginEvent = computed(() =>
     this._calEventActions.isPluginEvent(this.calendarEvent()),
