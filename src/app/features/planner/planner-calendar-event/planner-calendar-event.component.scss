@@ -106,6 +106,9 @@
 
 // All-day events: a slim, muted row with an "All day" label instead of "24h".
 :host(.isAllDay) {
+  // The day's task list is a column that grows to fill the day; with
+  // `flex: 1` an all-day event alone on a day stretched to the full height.
+  flex: 0 0 auto;
   min-height: calc(var(--planner-item-height) * 0.7);
   border-style: dashed;
   opacity: 0.75;
