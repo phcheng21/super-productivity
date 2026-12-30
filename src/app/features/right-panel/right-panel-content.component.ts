@@ -1,4 +1,8 @@
 import {
+  getRightPanelNavigationAction,
+  isWorkViewUrl,
+} from './right-panel-navigation.util';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -224,6 +228,8 @@ export class RightPanelContentComponent implements OnDestroy {
   });
 
   private _previousRoute: string | undefined;
+  // Set when the schedule day panel was open as the user left the task views.
+  private _isRestoreScheduleDayPanelPending = false;
 
   private _navigationEffect = effect(() => {
     const currentRoute = this._currentRoute();
@@ -231,15 +237,23 @@ export class RightPanelContentComponent implements OnDestroy {
     untracked(() => {
       const previousRoute = this._previousRoute;
       this._previousRoute = currentRoute;
-      // Desktop boards are also task lists from which users can drag onto Schedule.
-      const scheduleBesideBoard =
-        !this.layoutService.isXs() &&
-        !!this._layoutFeatureState()?.isShowScheduleDayPanel;
-      const supportsPanel = (url: string): boolean =>
-        this._isWorkViewUrl(url) || (scheduleBesideBoard && url.startsWith('/boards/'));
-      if (previousRoute && supportsPanel(previousRoute) && !supportsPanel(currentRoute)) {
+      const isScheduleDayPanelOpen = !!this._layoutFeatureState()?.isShowScheduleDayPanel;
+      const action = getRightPanelNavigationAction({
+        previousRoute,
+        currentRoute,
+        isScheduleDayPanelOpen,
+        isXs: this.layoutService.isXs(),
+        isRestoreScheduleDayPanelPending: this._isRestoreScheduleDayPanelPending,
+      });
+
+      if (action === 'CLOSE') {
         Log.log('RightPanel: Closing panel on navigation away from task views');
+        this._isRestoreScheduleDayPanelPending = isScheduleDayPanelOpen;
         this.close();
+      } else if (action === 'RESTORE_SCHEDULE_DAY_PANEL') {
+        Log.log('RightPanel: Reopening schedule day panel after returning to task views');
+        this._isRestoreScheduleDayPanelPending = false;
+        this.layoutService.toggleScheduleDayPanel();
       }
     });
   });
@@ -261,7 +275,7 @@ export class RightPanelContentComponent implements OnDestroy {
   }
 
   private _isWorkViewUrl(url: string): boolean {
-    return url.includes('/active/') || url.includes('/tag/') || url.includes('/project/');
+    return isWorkViewUrl(url);
   }
 
   close(): void {
