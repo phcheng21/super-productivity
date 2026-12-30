@@ -491,9 +491,37 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
     { initialValue: [] as readonly Section[] },
   );
 
-  undoneTasksBySection = computed(() =>
-    groupTasksBySection(this.undoneTasks(), this.sections()),
+  /**
+   * Sections stay on screen under a sort (each section is sorted internally).
+   * A filter or grouping still replaces them with a flat list or groups.
+   */
+  isShowSections = computed(
+    () =>
+      this.sections().length > 0 &&
+      !this.customizerService.selectedFilter().type &&
+      !this.customizerService.selectedGroup().type,
   );
+
+  undoneTasksBySection = computed(() => {
+    const bySection = groupTasksBySection(this.undoneTasks(), this.sections());
+    if (!this.customizerService.selectedSort().type) {
+      return bySection;
+    }
+    // `customized.list` is the whole undone list in the selected sort order.
+    // Until its first emission (deferred by a frame) keep the section order.
+    const customized = this.customizedUndoneTasks();
+    if (customized === INITIAL_CUSTOMIZED_UNDONE_TASKS) {
+      return bySection;
+    }
+    const orderById = new Map(customized.list.map((t, i) => [t.id, i]));
+    const byOrder = (a: { id: string }, b: { id: string }): number =>
+      (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
+    const dict: typeof bySection.dict = {};
+    for (const [id, tasks] of Object.entries(bySection.dict)) {
+      dict[id] = [...tasks].sort(byOrder);
+    }
+    return { dict, noSection: [...bySection.noSection].sort(byOrder) };
+  });
 
   /**
    * The section (`s:<id>`) or group (`g:<key>`) whose header "+" opened its
@@ -1251,8 +1279,8 @@ export class WorkViewComponent implements OnInit, OnChanges, OnDestroy {
 
     // `grouped` is also undefined for a sort-only/filter-only customization, and
     // on the first attempt of a grouped view (the list is deferred by a frame).
-    // Neither renders sections.
-    if (this.customizerService.isCustomized()) {
+    // Neither renders sections. A sort alone keeps them.
+    if (!this.isShowSections()) {
       return false;
     }
 

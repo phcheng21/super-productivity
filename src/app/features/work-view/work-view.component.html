@@ -458,7 +458,7 @@
                   }
                 </collapsible>
               }
-            } @else if (sections().length && !customizerService.isCustomized()) {
+            } @else if (isShowSections()) {
               @let bySection = undoneTasksBySection();
               <div
                 class="sections-wrapper"

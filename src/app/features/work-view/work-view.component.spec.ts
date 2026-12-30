@@ -223,6 +223,8 @@ const configureWorkViewTestBed = (
           customizeUndoneTasks: () => of({ list: [] as TaskWithSubTasks[] }),
           isCustomized: signal(false),
           selectedFilter: signal({ type: null }),
+          selectedSort: signal({ type: null }),
+          selectedGroup: signal({ type: null }),
           ...overrides.customizerService,
         },
       },
@@ -713,8 +715,10 @@ describe('WorkViewComponent', () => {
     const setup = async (
       sections: Section[],
       undone: TaskWithSubTasks[],
+      customizerService: ServiceStub = {},
     ): Promise<WorkViewComponent> => {
       configureWorkViewTestBed({
+        customizerService,
         sectionService: {
           getSectionsByContextId$: () => of(sections as readonly Section[]),
         },
@@ -752,6 +756,33 @@ describe('WorkViewComponent', () => {
       const result = cmp.undoneTasksBySection();
       expect(result.dict['s1'].map((t) => t.id)).toEqual(['a']);
       expect(result.noSection.map((t) => t.id)).toEqual(['b']);
+    });
+
+    it('keeps sections under a sort and sorts the tasks inside each section', async () => {
+      // sorted list order (e.g. by planned date): d, b, c, a
+      const sorted = ['d', 'b', 'c', 'a'].map((id) => buildTask(id));
+      const cmp = await setup(
+        [buildSection('s1', ['a', 'b']), buildSection('s2', ['c', 'd'])],
+        [buildTask('a'), buildTask('b'), buildTask('c'), buildTask('d'), buildTask('e')],
+        {
+          selectedSort: signal({ type: 'scheduledDate', order: 'asc' }),
+          customizeUndoneTasks: () => of({ list: sorted }),
+        },
+      );
+
+      expect(cmp.isShowSections()).toBe(true);
+      const result = cmp.undoneTasksBySection();
+      expect(result.dict['s1'].map((t) => t.id)).toEqual(['b', 'a']);
+      expect(result.dict['s2'].map((t) => t.id)).toEqual(['d', 'c']);
+      // a task in no section is not pulled into one
+      expect(result.noSection.map((t) => t.id)).toEqual(['e']);
+    });
+
+    it('hides sections under a filter or a grouping', async () => {
+      const filtered = await setup([buildSection('s1', ['a'])], [buildTask('a')], {
+        selectedFilter: signal({ type: 'tag' }),
+      });
+      expect(filtered.isShowSections()).toBe(false);
     });
 
     it('falls through to noSection when a task is in no section', async () => {
@@ -1042,6 +1073,7 @@ describe('WorkViewComponent', () => {
           collapsedGroupIds,
           groupTasksBySelectedGroup: () => opts.panelGroups ?? null,
           selectedFilter: signal({ type: opts.filterType ?? null }),
+          selectedGroup: signal({ type: opts.grouped ? 'tag' : null }),
           toggleGroupExpansion,
           setFilter,
         },
@@ -1193,10 +1225,22 @@ describe('WorkViewComponent', () => {
       expect(updateSection).toHaveBeenCalledOnceWith('s2', { isExpanded: true });
     });
 
-    it('never expands a section while the customizer is on, since none is rendered', () => {
-      // Sort-only/filter-only customization: `grouped` is undefined but the
-      // template renders the flat list, so no section collapsible exists.
+    it('never expands a section while a filter is on, since none is rendered', () => {
+      // Filter-only customization: `grouped` is undefined but the template
+      // renders the flat list, so no section collapsible exists.
       // Expanding one would push a synced op to every device for nothing.
+      const { updateSection } = setup({
+        focusItem: 'wanted',
+        undone: [buildTask('wanted')],
+        isCustomized: true,
+        filterType: 'priority',
+        sections: [buildCollapsibleSection('s1', ['wanted'])],
+      });
+
+      expect(updateSection).not.toHaveBeenCalled();
+    });
+
+    it('still expands a collapsed section under a sort, since sections stay on screen', () => {
       const { updateSection } = setup({
         focusItem: 'wanted',
         undone: [buildTask('wanted')],
@@ -1204,7 +1248,7 @@ describe('WorkViewComponent', () => {
         sections: [buildCollapsibleSection('s1', ['wanted'])],
       });
 
-      expect(updateSection).not.toHaveBeenCalled();
+      expect(updateSection).toHaveBeenCalledOnceWith('s1', { isExpanded: true });
     });
 
     it('expands the collapsed Done panel for a done task', () => {
