@@ -303,6 +303,19 @@ describe('checkKeyCombo', () => {
     }, [MOCK_LAYOUTS.QWERTZ_DE]);
   });
 
+  it('should correctly identify Cmd+, (Meta+Comma)', async () => {
+    const ev = { code: KEYS.COMMA.code, metaKey: true } as any;
+
+    // without any layout info
+    expect(checkKeyCombo(ev, 'Meta+,')).toBe(true);
+    expect(checkKeyCombo({ ...ev, metaKey: false }, 'Meta+,')).toBe(false);
+    expect(checkKeyCombo({ ...ev, shiftKey: true }, 'Meta+,')).toBe(false);
+
+    await withLayouts(() => {
+      expect(checkKeyCombo(ev, 'Meta+,')).toBe(true);
+    }, MOCK_LAYOUTS.all);
+  });
+
   it('should correctly identify digit keys', async () => {
     const ev: Partial<KeyboardEvent> = { code: 'Digit0' };
 

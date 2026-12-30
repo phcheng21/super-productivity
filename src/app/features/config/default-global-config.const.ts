@@ -10,6 +10,7 @@ import { GlobalConfigState } from './global-config.model';
 import { INBOX_PROJECT } from '../project/project.const';
 import { DEFAULT_MAX_BACKUP_FILES } from '../../../../electron/shared-with-frontend/backup-file-cleanup.util';
 import { BUNDLED_SYNC_SERVER_BASE_URL } from './bundled-sync-server.util';
+import { IS_MAC } from '../../util/is-mac';
 
 const minute = 60 * 1000;
 const defaultTaskNotesTemplate = `**How can I best achieve it now?**
@@ -147,7 +148,8 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     globalAddNote: null,
     globalAddTask: null,
     globalToggleTaskWidget: null,
-    addNewTask: 'Shift+A',
+    // macOS: Cmd+N / Cmd+F are the standard shortcuts for new item and find
+    addNewTask: IS_MAC ? 'Meta+N' : 'Shift+A',
     addNewProject: 'Shift+P',
     addNewNote: 'Alt+N',
     openProjectNotes: 'Shift+N',
@@ -156,7 +158,7 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     focusSideNav: 'Shift+D',
     toggleSideNavMode: 'Ctrl+B',
     showHelp: '?',
-    showSearchBar: 'Shift+F',
+    showSearchBar: IS_MAC ? 'Meta+F' : 'Shift+F',
     toggleBacklog: 'B',
     goToFocusMode: 'F',
     goToWorkView: 'W',
@@ -165,7 +167,8 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     goToTimeline: 'Shift+T',
     // goToDailyAgenda: null,
     // goToFocusMode: 'Shift+F',
-    goToSettings: null,
+    // Standard macOS shortcut for preferences (Cmd+,)
+    goToSettings: IS_MAC ? 'Meta+,' : null,
     zoomIn: 'Ctrl++',
     zoomOut: 'Ctrl+-',
     zoomDefault: 'Ctrl+0',

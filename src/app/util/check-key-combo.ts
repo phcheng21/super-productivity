@@ -18,6 +18,10 @@ export const KEYS = {
     code: 'Minus',
     raw: '-',
   },
+  COMMA: {
+    code: 'Comma',
+    raw: ',',
+  },
 } as const;
 
 /**
@@ -91,6 +95,7 @@ export const prepareKeyCode = (code: KeyboardEvent['code']): string => {
       codeMapping: {
         [KEYS.MINUS.code]: KEYS.MINUS.raw,
         [KEYS.PLUS.code]: KEYS.PLUS.raw,
+        [KEYS.COMMA.code]: KEYS.COMMA.raw,
       },
       replaces: {
         Key: '',
