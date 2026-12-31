@@ -681,6 +681,14 @@ export const sectionSharedMetaReducer: MetaReducer<RootState> = (
     const handler = ACTION_HANDLERS[effectiveAction.type];
     const preState = handler ? handler(ext, effectiveAction) : state;
     const next = reducer(preState, effectiveAction);
+    // The day-change overdue cleanup is a local-only, non-persisted action
+    // (other devices never replay it). The task is not planned elsewhere, it
+    // is only parked in the Overdue panel, so it keeps its section: "Add to
+    // Today" then puts it back where it was (#7744). Stale ids are ignored by
+    // groupTasksBySection and removed on delete/archive as usual.
+    if (effectiveAction.type === TaskSharedActions.localRemoveOverdueFromToday.type) {
+      return next;
+    }
     // Post-reducer TODAY_TAG.taskIds diff catches every flow that
     // removes ids from TODAY without going through a known action.
     const removedFromToday = diffRemovedTodayTaskIds(state, next);
