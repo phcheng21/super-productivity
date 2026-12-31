@@ -945,6 +945,7 @@ describe('ScheduleMonthComponent add task by clicking a day (#6808)', () => {
       imports: [ScheduleMonthComponent],
       providers: [
         provideTranslateService(),
+        provideMockStore(),
         { provide: ScheduleService, useValue: scheduleService },
         {
           provide: DateTimeFormatService,
