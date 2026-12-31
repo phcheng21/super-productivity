@@ -97,6 +97,18 @@
     }
   }
 
+  cursor: pointer;
+
+  &.is-adding-task {
+    overflow: visible;
+    z-index: 2;
+  }
+
+  .month-add-task {
+    display: block;
+    padding: var(--s-half);
+  }
+
   // Hover effect
   &:hover {
     background: var(--bg-lighter);

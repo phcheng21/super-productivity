@@ -11,6 +11,10 @@
       <div
         class="month-day-cell {{ getDayClass(day) }}"
         [attr.data-day]="day"
+        [class.is-adding-task]="addTaskDay() === day"
+        tabindex="0"
+        (click)="onDayClick(day, $event)"
+        (keydown.enter)="onDayKeydownEnter(day, $event)"
         style="grid-row: {{ weekIndex + 2 }}; grid-column: {{ dayIndex + 1 }}"
       >
         <div class="month-day-header">
@@ -34,6 +38,15 @@
             </span>
           }
         </div>
+        @if (addTaskDay() === day) {
+          <add-task-bar
+            class="month-add-task"
+            [isHideTagTitles]="true"
+            [planForDay]="day"
+            (closed)="closeAddTask()"
+            (done)="closeAddTask()"
+          ></add-task-bar>
+        }
         <div class="month-day-events">
           @for (ev of dayEvents; track ev.id) {
             <div

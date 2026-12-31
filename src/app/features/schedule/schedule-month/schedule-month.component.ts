@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { ScheduleEvent } from '../schedule.model';
 import { ScheduleEventComponent } from '../schedule-event/schedule-event.component';
@@ -16,6 +17,7 @@ import { getPluralKey } from '../../../util/get-plural-key';
 import { TaskCopy } from '../../tasks/task.model';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
+import { AddTaskBarComponent } from '../../tasks/add-task-bar/add-task-bar.component';
 import { T } from '../../../t.const';
 
 // `grid-template-rows` repeats `var(--nr-of-weeks)`, which otherwise resolves to
@@ -29,7 +31,13 @@ const HOST_BINDINGS = {
 
 @Component({
   selector: 'schedule-month',
-  imports: [ScheduleEventComponent, TranslatePipe, MatIcon, MatTooltip],
+  imports: [
+    ScheduleEventComponent,
+    TranslatePipe,
+    MatIcon,
+    MatTooltip,
+    AddTaskBarComponent,
+  ],
   templateUrl: './schedule-month.component.html',
   styleUrl: './schedule-month.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +55,9 @@ export class ScheduleMonthComponent {
   readonly weeksToShow = input<number>(6);
   readonly firstDayOfWeek = input<number>(1);
   readonly deadlineTasksByDay = input<Record<string, TaskCopy[]> | null>(null);
+
+  /** Day (YYYY-MM-DD) whose inline add-task bar is open (#6808). */
+  readonly addTaskDay = signal<string | null>(null);
 
   // Generate weekday headers based on firstDayOfWeek setting
   readonly weekdayHeaders = computed(() => {
@@ -153,5 +164,26 @@ export class ScheduleMonthComponent {
 
   getEventDayStr(ev: ScheduleEvent): string | null {
     return this._scheduleService.getEventDayStr(ev);
+  }
+
+  onDayClick(day: string, ev: Event): void {
+    const target = ev.target as HTMLElement | null;
+    // Keep tasks, events, deadline badges and the open bar working as before
+    if (target?.closest('schedule-event, .deadline-badge, add-task-bar')) {
+      return;
+    }
+    this.addTaskDay.set(day);
+  }
+
+  onDayKeydownEnter(day: string, ev: Event): void {
+    // Only when the cell itself has focus, not a child (e.g. the badge or the bar)
+    if (ev.target === ev.currentTarget) {
+      ev.preventDefault();
+      this.addTaskDay.set(day);
+    }
+  }
+
+  closeAddTask(): void {
+    this.addTaskDay.set(null);
   }
 }

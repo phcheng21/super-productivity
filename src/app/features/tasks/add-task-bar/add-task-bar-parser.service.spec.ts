@@ -2605,6 +2605,14 @@ describe('AddTaskBarParserService', () => {
         });
       });
 
+      // Schedule month view: a day clicked there is the bar's default day (#6808)
+      it('should put "Month test @5pm" on the clicked month view day', async () => {
+        await parseAtWedAfternoon('Month test @5pm', '2026-06-25');
+
+        expect(realState.state().date).toBe('2026-06-25');
+        expect(realState.state().time).toBe('17:00');
+      });
+
       it('keeps midnight on the future day', async () => {
         await parseAtWedAfternoon('Call @midnight', '2026-06-14');
 

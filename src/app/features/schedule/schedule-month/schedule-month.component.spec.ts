@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component, Input, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
@@ -13,6 +13,7 @@ import { ScheduleEvent } from '../schedule.model';
 import { SVEType } from '../schedule.const';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
+import { AddTaskBarComponent } from '../../tasks/add-task-bar/add-task-bar.component';
 import { DEFAULT_TASK, TaskCopy } from '../../tasks/task.model';
 
 describe('ScheduleMonthComponent', () => {
@@ -801,5 +802,119 @@ describe('ScheduleMonthComponent deadline badges', () => {
 
     expect(component.deadlineBadgesByDay()).toEqual({});
     expect(fixture.nativeElement.querySelector('.deadline-badge')).toBeNull();
+  });
+});
+
+@Component({
+  selector: 'add-task-bar',
+  standalone: true,
+  template: '',
+})
+class AddTaskBarStubComponent {
+  @Input() planForDay?: string;
+  @Input() isHideTagTitles?: boolean;
+  @Output() closed = new EventEmitter<void>();
+  @Output() done = new EventEmitter<void>();
+}
+
+describe('ScheduleMonthComponent add task by clicking a day (#6808)', () => {
+  let fixture: ComponentFixture<ScheduleMonthComponent>;
+  let scheduleService: jasmine.SpyObj<ScheduleService>;
+
+  const cell = (day: string): HTMLElement =>
+    fixture.nativeElement.querySelector(`.month-day-cell[data-day="${day}"]`);
+  const bars = (): AddTaskBarStubComponent[] =>
+    fixture.debugElement
+      .queryAll(By.directive(AddTaskBarStubComponent))
+      .map((d) => d.componentInstance);
+
+  beforeEach(async () => {
+    scheduleService = jasmine.createSpyObj('ScheduleService', [
+      'getDayClass',
+      'getEventsForDay',
+      'getEventDayStr',
+    ]);
+    scheduleService.getDayClass.and.returnValue('');
+    scheduleService.getEventsForDay.and.returnValue([]);
+    scheduleService.getEventDayStr.and.returnValue(null);
+
+    await TestBed.configureTestingModule({
+      imports: [ScheduleMonthComponent],
+      providers: [
+        provideTranslateService(),
+        { provide: ScheduleService, useValue: scheduleService },
+        {
+          provide: DateTimeFormatService,
+          useValue: { currentLocale: () => 'en-US', isoTextLocale: () => 'en' },
+        },
+      ],
+    })
+      .overrideComponent(ScheduleMonthComponent, {
+        remove: { imports: [ScheduleEventComponent, AddTaskBarComponent] },
+        add: { imports: [ScheduleEventStubComponent, AddTaskBarStubComponent] },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(ScheduleMonthComponent);
+    fixture.componentRef.setInput('daysToShow', ['2026-01-14', '2026-01-15']);
+    fixture.detectChanges();
+  });
+
+  it('opens no bar initially', () => {
+    expect(bars().length).toBe(0);
+  });
+
+  it('opens the bar for the clicked day only, planned for that day', () => {
+    cell('2026-01-15').click();
+    fixture.detectChanges();
+
+    expect(bars().length).toBe(1);
+    expect(bars()[0].planForDay).toBe('2026-01-15');
+    expect(cell('2026-01-15').querySelector('add-task-bar')).not.toBeNull();
+    expect(cell('2026-01-14').querySelector('add-task-bar')).toBeNull();
+  });
+
+  it('moves the bar when another day is clicked', () => {
+    cell('2026-01-14').click();
+    fixture.detectChanges();
+    cell('2026-01-15').click();
+    fixture.detectChanges();
+
+    expect(bars().length).toBe(1);
+    expect(bars()[0].planForDay).toBe('2026-01-15');
+  });
+
+  it('opens the bar on Enter when the cell itself is focused', () => {
+    cell('2026-01-14').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+
+    expect(bars()[0].planForDay).toBe('2026-01-14');
+  });
+
+  it('closes the bar on closed (Escape / click away) and on done (task created)', () => {
+    cell('2026-01-15').click();
+    fixture.detectChanges();
+    bars()[0].closed.emit();
+    fixture.detectChanges();
+    expect(bars().length).toBe(0);
+
+    cell('2026-01-15').click();
+    fixture.detectChanges();
+    bars()[0].done.emit();
+    fixture.detectChanges();
+    expect(bars().length).toBe(0);
+  });
+
+  it('does not open the bar when an existing event is clicked', () => {
+    scheduleService.getEventsForDay.and.returnValue([
+      createTaskScheduleEvent('task-1', '2026-01-15'),
+    ]);
+    fixture.componentRef.setInput('daysToShow', ['2026-01-15']);
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('schedule-event').click();
+    fixture.detectChanges();
+
+    expect(bars().length).toBe(0);
   });
 });
