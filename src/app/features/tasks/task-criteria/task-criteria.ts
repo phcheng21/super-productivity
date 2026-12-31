@@ -465,11 +465,15 @@ export interface TaskSortCtx {
   projectRankById?: ReadonlyMap<string, number>;
 }
 
-/** A date-only value means "by the end of that day" for sorting (#9828). */
+/**
+ * A date-only value means "by the end of that day" for sorting (#9828). A
+ * scheduled time wins over the day when a legacy task has both (#9881).
+ */
 const toSortTs = (
   day: string | null | undefined,
   withTime: number | null | undefined,
 ): number | null => {
+  if (withTime) return withTime;
   if (day && isDBDateStr(day)) {
     const date = dateStrToUtcDate(day);
     date.setHours(23, 59, 59, 999);
