@@ -15,6 +15,11 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AddTaskBarComponent } from '../../tasks/add-task-bar/add-task-bar.component';
 import { DEFAULT_TASK, TaskCopy } from '../../tasks/task.model';
+import { provideMockStore, MockStore } from '@ngrx/store/testing';
+import { CdkDragEnd } from '@angular/cdk/drag-drop';
+import { PlannerActions } from '../../planner/store/planner.actions';
+import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
+import { getMonthDropAction } from './get-month-drop-action.util';
 
 describe('ScheduleMonthComponent', () => {
   let component: ScheduleMonthComponent;
@@ -43,6 +48,7 @@ describe('ScheduleMonthComponent', () => {
       imports: [ScheduleMonthComponent],
       providers: [
         provideTranslateService(),
+        provideMockStore(),
         { provide: ScheduleService, useValue: mockScheduleService },
         { provide: DateTimeFormatService, useValue: mockDateTimeFormatService },
       ],
@@ -179,7 +185,7 @@ describe('ScheduleMonthComponent', () => {
   });
 
   describe('month event drag behavior', () => {
-    it('should render month events with drag disabled', () => {
+    it('should render task events as draggable', () => {
       // Arrange
       const scheduleEvent = createTaskScheduleEvent('task-1', '2026-01-15');
       fixture.componentRef.setInput('daysToShow', ['2026-01-15']);
@@ -196,7 +202,101 @@ describe('ScheduleMonthComponent', () => {
         eventDebugEl.componentInstance as ScheduleEventStubComponent;
       expect(scheduleEventCmp.event).toBe(scheduleEvent);
       expect(scheduleEventCmp.isMonthView).toBe(true);
-      expect(scheduleEventCmp.cdkDragDisabled).toBe(true);
+      expect(scheduleEventCmp.cdkDragDisabled).toBe(false);
+      expect(scheduleEventCmp.cdkDragData).toBe(scheduleEvent);
+    });
+
+    it('should not make calendar events draggable', () => {
+      const calEv = {
+        ...createTaskScheduleEvent('cal-1', '2026-01-15'),
+        type: SVEType.CalendarEvent,
+      };
+      fixture.componentRef.setInput('daysToShow', ['2026-01-15']);
+      mockScheduleService.getEventsForDay.and.returnValue([calEv]);
+      fixture.detectChanges();
+
+      const cmp = fixture.debugElement.query(By.directive(ScheduleEventStubComponent))
+        .componentInstance as ScheduleEventStubComponent;
+      expect(cmp.cdkDragDisabled).toBe(true);
+    });
+
+    describe('drop', () => {
+      let store: MockStore;
+      const makeRelease = (
+        task: Partial<TaskCopy>,
+        x = 5,
+        y = 5,
+        type: string = 'mouseup',
+      ): CdkDragEnd<ScheduleEvent> =>
+        ({
+          source: {
+            data: {
+              ...createTaskScheduleEvent('t', '2026-01-15'),
+              data: { ...DEFAULT_TASK, id: 't', ...task },
+            },
+          },
+          event: { type, clientX: x, clientY: y } as MouseEvent,
+        }) as unknown as CdkDragEnd<ScheduleEvent>;
+
+      beforeEach(() => {
+        store = TestBed.inject(MockStore);
+        spyOn(store, 'dispatch');
+        spyOn(document, 'elementFromPoint').and.callFake(() => {
+          const cell = document.createElement('div');
+          cell.className = 'month-day-cell';
+          cell.setAttribute('data-day', '2026-01-20');
+          const inner = document.createElement('span');
+          cell.appendChild(inner);
+          return inner;
+        });
+      });
+
+      it('should set dueDay of a day-only task to the target day', () => {
+        component.onDragEnded(makeRelease({ dueDay: '2026-01-15' }), '2026-01-15');
+        expect(store.dispatch).toHaveBeenCalledTimes(1);
+        const action = (store.dispatch as jasmine.Spy).calls.mostRecent().args[0];
+        expect(action.type).toBe(PlannerActions.planTaskForDay.type);
+        expect(action.day).toBe('2026-01-20');
+      });
+
+      it('should keep the clock time of a timed task on the target day', () => {
+        const due = new Date(2026, 0, 15, 17, 0).getTime();
+        component.onDragEnded(makeRelease({ dueWithTime: due }), '2026-01-15');
+        const action = (store.dispatch as jasmine.Spy).calls.mostRecent().args[0];
+        expect(action.type).toBe(TaskSharedActions.reScheduleTaskWithTime.type);
+        expect(action.dueWithTime).toBe(new Date(2026, 0, 20, 17, 0).getTime());
+      });
+
+      it('should dispatch nothing when dropped on the same day', () => {
+        component.onDragEnded(makeRelease({ dueDay: '2026-01-20' }), '2026-01-20');
+        expect(store.dispatch).not.toHaveBeenCalled();
+      });
+
+      it('should dispatch nothing when the drag was cancelled with Escape', () => {
+        component.onDragStarted({} as any);
+        component.onEscape();
+        component.onDragEnded(makeRelease({ dueDay: '2026-01-15' }), '2026-01-15');
+        expect(store.dispatch).not.toHaveBeenCalled();
+      });
+
+      it('should dispatch nothing when dropped outside a day cell', () => {
+        (document.elementFromPoint as jasmine.Spy).and.returnValue(null);
+        component.onDragEnded(makeRelease({ dueDay: '2026-01-15' }), '2026-01-15');
+        expect(store.dispatch).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('getMonthDropAction', () => {
+      it('should return null for a timed task already on the target day', () => {
+        const due = new Date(2026, 0, 20, 9, 30).getTime();
+        expect(
+          getMonthDropAction(
+            { ...DEFAULT_TASK, id: 'x', projectId: 'p', dueWithTime: due },
+            '2026-01-19',
+            '2026-01-20',
+          ),
+        ).toBeNull();
+      });
     });
 
     it('should show how many events are hidden by the compact mobile layout', () => {
@@ -623,6 +723,7 @@ describe('ScheduleMonthComponent dayNumberByDay (SPAP-26)', () => {
       imports: [ScheduleMonthComponent],
       providers: [
         provideTranslateService(),
+        provideMockStore(),
         { provide: ScheduleService, useValue: scheduleServiceStub },
         {
           provide: DateTimeFormatService,
@@ -701,6 +802,7 @@ class ScheduleEventStubComponent {
   @Input() event?: ScheduleEvent;
   @Input() isMonthView?: boolean;
   @Input() cdkDragDisabled?: boolean;
+  @Input() cdkDragData?: ScheduleEvent;
 }
 
 const createTaskScheduleEvent = (id: string, plannedForDay: string): ScheduleEvent => ({
@@ -740,6 +842,7 @@ describe('ScheduleMonthComponent deadline badges', () => {
       imports: [ScheduleMonthComponent],
       providers: [
         provideTranslateService(),
+        provideMockStore(),
         { provide: ScheduleService, useValue: mockScheduleService },
         { provide: DateTimeFormatService, useValue: mockDateTimeFormatService },
       ],

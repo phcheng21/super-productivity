@@ -2,10 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  HostListener,
   inject,
   input,
   signal,
 } from '@angular/core';
+import { CdkDragEnd, CdkDragStart, CdkDropList } from '@angular/cdk/drag-drop';
+import { Store } from '@ngrx/store';
 import { ScheduleEvent } from '../schedule.model';
 import { ScheduleEventComponent } from '../schedule-event/schedule-event.component';
 import { safeFormatDate } from 'src/app/util/safe-format-date';
@@ -19,6 +22,9 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { AddTaskBarComponent } from '../../tasks/add-task-bar/add-task-bar.component';
 import { T } from '../../../t.const';
+import { isDraggableSE } from '../map-schedule-data/is-schedule-types-type';
+import { getPointerPosition } from '../../../util/get-pointer-position';
+import { getMonthDropAction } from './get-month-drop-action.util';
 
 // `grid-template-rows` repeats `var(--nr-of-weeks)`, which otherwise resolves to
 // the static 6 declared on `schedule`. At 5 weeks that leaves a sixth, empty row
@@ -37,6 +43,7 @@ const HOST_BINDINGS = {
     MatIcon,
     MatTooltip,
     AddTaskBarComponent,
+    CdkDropList,
   ],
   templateUrl: './schedule-month.component.html',
   styleUrl: './schedule-month.component.scss',
@@ -49,6 +56,8 @@ export class ScheduleMonthComponent {
   private _dateTimeFormatService = inject(DateTimeFormatService);
   private _translateService = inject(TranslateService);
   private _translateStore = inject(TranslateStore);
+  private _store = inject(Store);
+  private _isDragCancelled = false;
 
   readonly events = input<ScheduleEvent[] | null>([]);
   readonly daysToShow = input<string[]>([]);
@@ -185,5 +194,37 @@ export class ScheduleMonthComponent {
 
   closeAddTask(): void {
     this.addTaskDay.set(null);
+  }
+
+  // Only tasks can be moved; calendar events and repeat projections cannot.
+  canDragEvent(ev: ScheduleEvent): boolean {
+    return isDraggableSE(ev);
+  }
+
+  onDragStarted(_ev: CdkDragStart<ScheduleEvent>): void {
+    this._isDragCancelled = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this._isDragCancelled = true;
+  }
+
+  onDragEnded(ev: CdkDragEnd<ScheduleEvent>, sourceDay: string): void {
+    const isCancelled = this._isDragCancelled || ev.event?.type === 'touchcancel';
+    this._isDragCancelled = false;
+    const task = ev.source.data?.data as TaskCopy | undefined;
+    const pos = ev.event ? getPointerPosition(ev.event) : null;
+    if (isCancelled || !task || !pos || !this.canDragEvent(ev.source.data)) {
+      return;
+    }
+    const targetDay = document
+      .elementFromPoint(pos.x, pos.y)
+      ?.closest('.month-day-cell')
+      ?.getAttribute('data-day');
+    const action = targetDay && getMonthDropAction(task, sourceDay, targetDay);
+    if (action) {
+      this._store.dispatch(action);
+    }
   }
 }

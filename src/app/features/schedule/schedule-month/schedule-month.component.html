@@ -1,4 +1,9 @@
-<div class="month-grid-container">
+<!-- one drop list gives CDK a body-level preview and a placeholder, so the dragged chip is not clipped by its cell and snaps back after a no-op drop; the day is resolved on release -->
+<div
+  class="month-grid-container"
+  cdkDropList
+  cdkDropListSortingDisabled
+>
   @for (header of weekdayHeaders(); track $index) {
     <div class="weekday-header">{{ header }}</div>
   }
@@ -56,7 +61,10 @@
               <schedule-event
                 [event]="ev"
                 [isMonthView]="true"
-                [cdkDragDisabled]="true"
+                [cdkDragDisabled]="!canDragEvent(ev)"
+                [cdkDragData]="ev"
+                (cdkDragStarted)="onDragStarted($event)"
+                (cdkDragEnded)="onDragEnded($event, day)"
                 class="month-schedule-event"
               ></schedule-event>
             </div>
